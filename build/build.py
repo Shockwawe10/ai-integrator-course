@@ -5,9 +5,10 @@ from diagrams import DIAGRAMS, SIM
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'src') + '/'
-s1 = open(SRC + 's1.md', encoding='utf-8').read()
-d1 = open(SRC + 'd1.md', encoding='utf-8').read()
-d2 = open(SRC + 'd2.md', encoding='utf-8').read()
+def src(name):
+    return open(SRC + name, encoding='utf-8').read()
+
+d1, d2, d12 = src('d1.md'), src('d2.md'), src('d12.md')
 
 def md(text):
     return markdown.markdown(text, extensions=['tables', 'fenced_code', 'sane_lists'])
@@ -60,12 +61,6 @@ def reading(doc, names):
         res += '<h2>' + html.escape(key) + '</h2>' + clean_reading(secs[key])
     return res
 
-READ = {
-    '1.1': (d1, ['Огляд', '1.1']), '1.2': (d1, ['1.2']), '1.3': (d1, ['1.3']), '1.4': (d1, ['1.4']),
-    '1.5': (d1, ['1.5']), '1.6': (d1, ['1.6']), '1.7': (d1, ['1.7']),
-    '1.8': (d2, ['2.1']), '1.9': (d2, ['2.2']), '1.10': (d2, ['2.3', '2.4', '2.7']),
-}
-
 def parse_quiz(test_md, answers_md):
     qs = []
     for line in test_md.strip().split('\n'):
@@ -89,55 +84,61 @@ def parse_quiz(test_md, answers_md):
 def strip_md(t):
     return re.sub(r'\*\*|\*', '', t).strip()
 
-lessons = []
-sec_parts = split_h2(s1)
-overview_md = practice_md = test_md_all = ''
-for head, body in sec_parts:
-    if head.startswith('Огляд'):
-        body = re.sub(r'Розділ — пілотний у Doc\. Читання — домени Doc і Doc; уроки їх не переписують, а додають цілі, практику й перевірку\.',
-                      'Читання для кожного уроку взято з бази знань курсу (домени D1 і D2), уроки додають цілі, практику й перевірку.', body)
-        body = body.replace('1/3 ', '')
-        overview_md = body
-    elif head.startswith('Урок'):
-        m = re.match(r'Урок (\d+\.\d+) (.+)', head)
-        lid, title = m.group(1), m.group(2)
-        lead = re.search(r'\*\*Головна думка: (.+?)\*\*', body).group(1)
-        goals = re.search(r'\*\*Цілі\.\*\*[^\n]*\n\n((?:- .*\n)+)', body).group(1)
-        prac = re.search(r'### Мікропрактика(.*?)\n(.*?)### Тест уроку', body, re.S)
-        prac_title = prac.group(1).strip()
-        prac_body = prac.group(2)
-        test = re.search(r'### Тест уроку\n(.*?)\n- Відповіді\n(.*?)\n\*\*Рефлексія:\*\* (.*)', body, re.S)
-        quiz = parse_quiz(test.group(1), test.group(2))
-        # lesson-specific extra blocks between header and practice (e.g. price tables in 1.8, 1.9)
-        pre = re.search(r'\*\*Читання[^\n]*\n\n(.*?)### Мікропрактика', body, re.S).group(1)
-        pre = re.sub(r'\*\*Візуал[^\n]*\n\n?', '', pre).strip()
-        doc, names = READ[lid]
-        lessons.append({
-            'id': lid, 't': title, 'lead': lead,
-            'goals': md(goals),
-            'extra': md(pre) if pre else '',
-            'read': reading(doc, names),
-            'pt': prac_title, 'prac': md(prac_body),
-            'refl': strip_md(test.group(3)),
-            'quiz': quiz,
-        })
-    elif head.startswith('Практика розділу'):
-        practice_md = body
-    elif head.startswith('Тест розділу'):
-        test_md_all = body
 
-tm = re.search(r'\n(1\. .*?)\n- Відповіді і де повторити\n(.*)', test_md_all, re.S)
-sec_test = parse_quiz(tm.group(1), tm.group(2))
-sec_test_lead = re.search(r'\*\*Головна думка: (.+?)\*\*', test_md_all).group(1)
-practice_md = re.sub(r'- \[ \] ', '- ', practice_md)
+def build_section(text, k, n, read_map, practice_title, fix_overview=None):
+    lessons = []
+    overview_md = practice_md = test_md_all = ''
+    for head, body in split_h2(text):
+        if head.startswith('Огляд'):
+            overview_md = fix_overview(body) if fix_overview else body
+        elif head.startswith('Урок'):
+            m = re.match(r'Урок (\d+\.\d+) (.+)', head)
+            lid, title = m.group(1), m.group(2)
+            lead = re.search(r'\*\*Головна думка: (.+?)\*\*', body).group(1)
+            goals = re.search(r'\*\*Цілі\.\*\*[^\n]*\n\n((?:- .*\n)+)', body).group(1)
+            prac = re.search(r'### Мікропрактика(.*?)\n(.*?)### Тест уроку', body, re.S)
+            test = re.search(r'### Тест уроку\n(.*?)\n- Відповіді\n(.*?)\n\*\*Рефлексія:\*\* (.*)', body, re.S)
+            pre = re.search(r'\*\*Читання[^\n]*\n\n(.*?)### Мікропрактика', body, re.S)
+            pre = re.sub(r'\*\*Візуал[^\n]*\n\n?', '', pre.group(1) if pre else '').strip()
+            doc, names = read_map[lid]
+            lessons.append({
+                'id': lid, 't': title, 'lead': lead, 'goals': md(goals),
+                'extra': md(pre) if pre else '', 'read': reading(doc, names),
+                'pt': prac.group(1).strip(), 'prac': md(prac.group(2)),
+                'refl': strip_md(test.group(3)), 'quiz': parse_quiz(test.group(1), test.group(2)),
+            })
+        elif head.startswith('Практика розділу'):
+            practice_md = re.sub(r'- \[ \] ', '- ', body)
+        elif head.startswith('Тест розділу'):
+            test_md_all = body
+    tm = re.search(r'\n(1\. .*?)\n- Відповіді і де повторити\n(.*)', test_md_all, re.S)
+    sec = {
+        'k': k, 'ready': True, 'n': n, 'over': md(overview_md), 'lessons': lessons,
+        'practice': {'t': practice_title, 'html': md(practice_md)},
+        'test': {'lead': re.search(r'\*\*Головна думка: (.+?)\*\*', test_md_all).group(1),
+                 'quiz': parse_quiz(tm.group(1), tm.group(2)), 'pass': 70},
+    }
+    print('section', k, len(lessons), 'lessons;', sum(len(l['quiz']) for l in lessons), 'lesson q;', len(sec['test']['quiz']), 'section q')
+    for l in lessons:
+        print(' ', l['id'], ''.join('абвг'[q['a']] for q in l['quiz']), len(l['read']))
+    return sec
 
-S1 = {
-    'k': '1', 'ready': True, 'n': 'Як працюють LLM і як обрати модель',
-    'over': md(overview_md), 'lessons': lessons,
-    'practice': {'t': 'Порівняльна картка моделей', 'html': md(practice_md)},
-    'test': {'lead': sec_test_lead, 'quiz': sec_test, 'pass': 70},
-}
-json.dump({'built': '2026-12-11', 'sim': SIM, 'sections': [S1]}, open(os.path.join(HERE, '..', 'content.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-print(len(lessons), 'lessons;', sum(len(l['quiz']) for l in lessons), 'lesson q;', len(sec_test), 'section q')
-for l in lessons:
-    print(l['id'], [q['a'] for q in l['quiz']], len(l['read']))
+def fix1(body):
+    body = re.sub(r'Розділ — пілотний у Doc\. Читання — домени Doc і Doc; уроки їх не переписують, а додають цілі, практику й перевірку\.',
+                  'Читання для кожного уроку взято з бази знань курсу (домени D1 і D2), уроки додають цілі, практику й перевірку.', body)
+    return body.replace('1/3 ', '')
+
+SECTIONS = [
+    build_section(src('s1.md'), '1', 'Як працюють LLM і як обрати модель', {
+        '1.1': (d1, ['Огляд', '1.1']), '1.2': (d1, ['1.2']), '1.3': (d1, ['1.3']), '1.4': (d1, ['1.4']),
+        '1.5': (d1, ['1.5']), '1.6': (d1, ['1.6']), '1.7': (d1, ['1.7']),
+        '1.8': (d2, ['2.1']), '1.9': (d2, ['2.2']), '1.10': (d2, ['2.3', '2.4', '2.7']),
+    }, 'Порівняльна картка моделей', fix1),
+    build_section(src('s2.md'), '2', 'AI-кодинг з Claude Code', {
+        '2.1': (d12, ['Огляд', '12.1']), '2.2': (d12, ['12.3']), '2.3': (d12, ['12.6']),
+        '2.4': (d12, ['12.2', '12.5']), '2.5': (d12, ['12.4']),
+    }, 'Мій перший інструмент'),
+]
+
+json.dump({'built': '2026-12-12', 'sim': SIM, 'sections': SECTIONS},
+          open(os.path.join(HERE, '..', 'content.json'), 'w', encoding='utf-8'), ensure_ascii=False)

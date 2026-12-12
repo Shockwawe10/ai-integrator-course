@@ -83,7 +83,20 @@ def cost():
             '<div class="clegend"><span><i class="s"></i>без кешу</span><span><i class="c"></i>з кешем</span></div>%s</figure>'
             % (money(lo), money(hi), round(hi / lo), body))
 
+CC = (
+    '<figure class="dia"><figcaption><b>Claude закінчує, коли перевірка пройшла</b>'
+    '<span>Агент сам читає проєкт, діє і перевіряє себе. Якщо перевірки немає, тестом стаєш ти.</span></figcaption>'
+    + flow('flow f4', [
+        {'n': 'Твій запит', 'd': ['задача і критерій готовності']},
+        {'n': 'Читає код', 'd': ['репозиторій, CLAUDE.md']},
+        {'n': 'Діє', 'd': ['редагує файли, запускає команди']},
+        {'n': 'Перевіряє', 'd': ['тести, збірка, скриншот'], 'hl': 1},
+    ])
+    + '<div class="loop"><div><b>Не пройшла</b><span>виправляє і знову діє — без твоєї участі</span></div>'
+      '<div><b>Пройшла</b><span>ти дивишся diff і докази, тоді — коміт або pull request</span></div></div></figure>')
+
 DIAGRAMS = {
+    'робочий цикл Claude Code': CC,
     'генерація відповіді': GEN,
     'етапи навчання LLM': TRAIN,
     'умовна карта embeddings': emb(),
