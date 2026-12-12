@@ -198,6 +198,12 @@ i.s{background:color-mix(in srgb,var(--mute) 55%,transparent)}i.c{background:var
 .io p{color:var(--mute);font-size:15px;max-width:70ch}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .io textarea{width:100%;min-height:90px;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:13px/1.4 ui-monospace,monospace}
+.prose .stack{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.prose .stack li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;max-width:none}
+.prose .stack li.hl{border-color:var(--blue);background:var(--soft)}
+.stack li b{font-size:15px}.stack li em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--mute);text-align:right}.stack li span{grid-column:1/-1;font-size:13.5px;color:var(--mute)}
+.prose .flow.f3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
+@media(max-width:700px){.prose .flow.f3{grid-template-columns:minmax(0,1fr)}}
 .prose td textarea.ans{display:block;width:100%;min-width:140px;min-height:46px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;line-height:1.4;resize:vertical}
 .prose td textarea.ans:focus{outline:none;border-color:var(--blue)}
 .prose td textarea.ans.need{border-color:var(--next);background:#fff5f2}
@@ -213,7 +219,7 @@ i.s{background:color-mix(in srgb,var(--mute) 55%,transparent)}i.c{background:var
 const ALL=[
 ['1','core','Як працюють LLM і як обрати модель',['Інтуїція трансформера','Токени і токенізація','Навчання і вирівнювання','Inference і параметри генерації','Reasoning-моделі','Галюцинації','Embeddings','Карта моделей 2026','Ціни, кеш, batch','Вибір моделі, відкриті моделі і дані']],
 ['2','core','AI-кодинг з Claude Code',['Як працюють coding-агенти','Специфікація для агента','Перевірка тестами й диффом','CLAUDE.md, skills, субагенти','Безпека роботи з агентом']],
-['3','core','Промпти і контекст',['Анатомія промпту','Приклади і формат','Контекст-інжиніринг','Довгі задачі: стиснення, нотатки, субагенти','Промпти як код','Антипатерни']],
+['3','core','Промпти і контекст',['Анатомія промпту','Приклади і формат','Контекст-інжиніринг','Міркування і довгі задачі','Промпти як код','Антипатерни і prompt injection']],
 ['4','core','Структуровані виходи і tool use',['Схеми й валідація','Протокол tool use','Дизайн інструментів','Вбудовані інструменти провайдерів','Помилки інструментів']],
 ['5','core','Інтеграції: API, вебхуки, авторизація',['HTTP, API, вебхуки','Авторизація: ключі й OAuth','Ретраї, ідемпотентність, ліміти']],
 ['6','core','Оркестрація в n8n',['Модель даних і вузли','AI-вузли й вузол AI Agent','Обробка помилок','Людина в циклі','Патерни workflow']],

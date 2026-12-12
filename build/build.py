@@ -8,7 +8,7 @@ SRC = os.path.join(HERE, 'src') + '/'
 def src(name):
     return open(SRC + name, encoding='utf-8').read()
 
-d1, d2, d12 = src('d1.md'), src('d2.md'), src('d12.md')
+d1, d2, d3, d12 = src('d1.md'), src('d2.md'), src('d3.md'), src('d12.md')
 
 def md(text):
     return markdown.markdown(text, extensions=['tables', 'fenced_code', 'sane_lists'])
@@ -138,6 +138,10 @@ SECTIONS = [
         '2.1': (d12, ['Огляд', '12.1']), '2.2': (d12, ['12.3']), '2.3': (d12, ['12.6']),
         '2.4': (d12, ['12.2', '12.5']), '2.5': (d12, ['12.4']),
     }, 'Мій перший інструмент'),
+    build_section(src('s3.md'), '3', 'Промпти і контекст', {
+        '3.1': (d3, ['Огляд', '3.1']), '3.2': (d3, ['3.2']), '3.3': (d3, ['3.3']),
+        '3.4': (d3, ['3.4']), '3.5': (d3, ['3.5', '3.6']), '3.6': (d3, ['3.7']),
+    }, 'Класифікатор звернень'),
 ]
 
 json.dump({'built': '2026-12-12', 'sim': SIM, 'sections': SECTIONS},
